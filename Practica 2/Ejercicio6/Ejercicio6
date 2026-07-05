@@ -1,0 +1,170 @@
+program Ejercicio6;
+
+type
+	
+	str4=string[4];
+	str20=string[20];
+	
+	regM = record
+		cod:str4;
+		nom:str20;
+		codc:str4;
+		nomc:str20;
+		cantA:integer;
+		cantN:integer;
+		cantR:integer;
+		cantF:integer;
+	end;
+	
+	regD = record
+		cod:str4;
+		codc:str4;
+		cantA:integer;
+		cantN:integer;
+		cantR:integer;
+		cantF:integer;
+	end;
+	
+	maestro = file of regM;
+	detalle = file of regD;
+	
+	vecD = array[1..5]of detalle;
+	vecR = array[1..5]of regD;
+	
+	const
+	valorAlto = '9999'; totalCasos = 5;
+	codigos: array[1..totalCasos] of str4 = ('a', 'a', 'b', 'b', 'c');
+	cepas:   array[1..totalCasos] of str4 = ('1', '2', '1', '2', '1');
+	
+	
+	procedure leer(var d:detalle; var r:regD);
+	begin
+		if(not eof(d))then
+			read(d, r)
+		else 
+			r.cod := valorAlto;
+	end;
+
+	procedure minimo(var vd: vecD; var vr:vecR; var min:regD);
+	var
+		i,pos:integer;
+	begin
+		pos:=-1;
+		min.cod := valorAlto;
+		min.codc := valorAlto;
+		
+		for i:=1 to 5 do
+		begin
+			if((min.cod = vr[i].cod) or (min.codc > vr[i].codc))and(min.codc > vr[i].codc)then
+			begin
+				min := vr[i];
+				pos:=i;
+			end;
+		end;
+		
+		if(pos <> -1)then
+			leer(vd[pos], vr[pos]);
+	end;
+
+	procedure procesarArchivos(var m:maestro;var vd:vecD;var vr:vecR);
+	var
+		min:regD;
+		aux : regM;
+		cant:integer;
+	BEGIN
+		minimo(vd, vr, min);
+		
+		cant:=0;
+		while(min.cod <> valorAlto)do
+		begin
+			read(m, aux);
+			writeln(min.cod,' ',min.codc);
+			while(aux.cod < min.cod) or ((aux.codc < min.codc)and(aux.cod = min.cod))do
+			begin	
+				if(aux.cantA > 50)then
+					cant:=cant+1;
+				read(m, aux);
+				end;
+			
+			while(min.cod = aux.cod)and(min.codc = aux.codc)do
+			begin
+				aux.cantA := aux.cantA + min.cantA;
+				aux.cantN:=aux.cantN + min.cantN;
+				aux.cantR:= min.cantR;
+				aux.cantF :=min.cantF;
+				minimo(vd, vr, min);
+			end;
+			
+			if(aux.cantA > 50)then
+				cant:=cant+1;
+			
+			seek(m, filepos(m)-1);
+			write(m, aux);
+			
+		end;
+		
+		while not eof(m)do
+		begin
+			read(m, aux);
+			if(aux.cantA > 50)then
+				cant:=cant+1;
+		end;
+		
+		writeln('Cantidad de localidades con mas de 50 casos activos: ',cant);
+	end;
+
+	procedure imprimir(var m:maestro);
+	var
+		reg:regM;
+	begin
+		seek(m, 0);
+		while(not eof(m))do
+		begin
+			read(m, reg);
+			if(reg.cantA > 50)then
+			writeln(reg.cod,' ',reg.codc,' ',reg.cantA,' ',reg.cantN,' ',reg.cantR,' ',reg.cantF);
+		end;
+	end;
+
+	procedure 	llenarMaestro(var m:maestro);
+	var
+		r:regM; j:integer;
+	begin
+	 for j := 1 to totalCasos do
+    begin
+      r.cod := codigos[j];
+      r.codc := cepas[j];
+      r.cantA := random(100);
+      r.cantN := random(100);
+      r.cantR := random(50);
+      r.cantF := random(30);
+      write(r.cod,' ',r.codc,' | ');
+      write(m, r);
+    end;
+	end;
+
+var i:integer; a:string;
+	m:maestro;
+	vD : vecD; //vector detalles
+	vR: vecR;  //vector registros
+BEGIN
+	assign(m, 'Maestro.dat');
+	rewrite(m);
+	llenarMaestro(m);
+	seek(m, 0);
+	for i:=1 to 5 do
+	begin
+		Str(i, a);
+		assign(vD[i], 'detalle'+a+'.dat');
+		reset(vD[i]);
+		leer(vD[i], vR[i]);
+	end;
+		procesarArchivos(m, vD, vR);
+	//imprimir(m);
+	
+	close(m);
+	for i:=1 to 5 do
+		close(vD[i]);
+	
+END.
+

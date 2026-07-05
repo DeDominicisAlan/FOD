@@ -1,0 +1,44 @@
+program GenerarDatosPrueba;
+uses sysutils; // Necesario para IntToStr
+
+type
+    str4 = string[4];
+    venta = record
+        cod: str4;
+        cant: integer;
+    end;
+    detalle = file of venta;
+
+var
+    arch: detalle;
+    regV: venta;
+    i, j: integer;
+    nombreArch: string;
+    { Definimos 5 códigos en orden para que el archivo ya quede ordenado }
+    codigos: array[1..5] of str4 = ('0001', '0002', '0002', '0003', '0004');
+
+begin
+    Randomize; // Para que las cantidades de venta varíen
+    writeln('Iniciando generacion de 30 archivos de detalle...');
+
+    for i := 1 to 30 do
+    begin
+        { Armamos el nombre: detalle1.dat, detalle2.dat, etc. }
+        nombreArch := 'detalle' + IntToStr(i) + '.dat';
+        assign(arch, nombreArch);
+        rewrite(arch);
+
+        for j := 1 to 5 do
+        begin
+            regV.cod := codigos[j];       // Tomamos el código del array (ya ordenado)
+            regV.cant := Random(10) + 1;  // Cantidad aleatoria entre 1 y 10
+            write(arch, regV);
+        end;
+
+        close(arch);
+        writeln('Archivo creado: ', nombreArch);
+    end;
+
+    writeln('--------------------------------------------');
+    writeln('Proceso terminado. Se generaron 150 registros.');
+end.

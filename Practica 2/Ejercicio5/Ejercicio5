@@ -1,0 +1,104 @@
+program Ejercicio5;
+const
+	valorAlto = '9999';
+type
+
+	str4=string[4];
+
+	fecha=record
+		dia:1..31;
+		mes:1..12;
+		anio:2000..2026;
+	end;
+
+	sesion=record
+		cod:str4;
+		fec:fecha;
+		tiempo:integer;
+	end;
+
+	archivo = file of sesion;
+	
+	vecA = array[1..5]of archivo;
+	vecR = array[1..5]of sesion;
+
+	procedure leer(var d:archivo;var s:sesion);
+	begin
+		if(not eof(d))then
+			read(d, s)
+		else
+			s.cod := valorAlto;
+	end;
+	
+	procedure minimo(var v:vecA;var r:vecR;var min:sesion);
+	var
+		minI,i:integer;
+	begin
+		min.cod := valorAlto;
+		minI := -1;
+		
+		for i:= 1 to 5 do
+		begin
+			if(r[i].cod <= min.cod)then
+			begin
+				minI := i;
+				min := r[i];
+			end;
+		end;
+		if(minI <> -1)then
+			leer(v[minI], r[minI]);
+	end;
+
+	procedure generarArchivo(var m:archivo;var v:vecA;var r:vecR);
+	var
+		aux,min:sesion;
+	begin
+		minimo(v,r,min);
+		while(min.cod <> valorAlto)do
+		begin
+			aux := min;
+			aux.tiempo := 0;
+			while(min.cod = aux.cod)do
+			begin
+				aux.tiempo := aux.tiempo + min.tiempo;
+				writeln(aux.cod);
+				 minimo(v,r,min);
+			end;
+			write(m, aux);
+		end;
+	end;
+
+	procedure imprimirMaestro(var m:archivo);
+	var
+		s:sesion;
+	begin
+		seek(m, 0);
+		while(not eof(m))do
+		begin
+			read(m, s);
+			writeln('--- ',s.cod,'--- | ---',s.fec.dia,'/',s.fec.mes,'/',s.fec.anio,'--- | --- ',s.tiempo);
+		end;
+	end;
+
+var M:archivo;
+v:vecA; r:vecR;
+i:integer;
+a:string;
+BEGIN
+	assign(m, 'var/log/Maestro.dat');
+	rewrite(m);
+	for i:=1 to 5 do
+	begin
+		Str(i, a);
+		assign(v[i], 'detalle'+a+'.dat');
+		reset(v[i]);
+		leer(v[i], r[i]);
+	end;
+	generarArchivo(m,v,r);
+	writeln('|---Usuario---|---fecha---|---Tiempo total---|');
+	imprimirMaestro(m);
+	for i:=1 to 5 do
+		close(v[i]);
+	close(m);
+END.
+

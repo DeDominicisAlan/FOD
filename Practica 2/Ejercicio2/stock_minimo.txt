@@ -1,0 +1,1 @@
+Codigo: 1 Nombre: Pepitos Precio: 30.00 Stock: -4 Stock minimo: 10

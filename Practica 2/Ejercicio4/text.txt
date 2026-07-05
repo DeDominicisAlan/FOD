@@ -1,0 +1,1 @@
+sprite gaseosa sprite -88 20.00
